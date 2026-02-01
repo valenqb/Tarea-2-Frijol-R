@@ -1,0 +1,180 @@
+---
+title: ""
+author: ""
+format:
+  html:
+    toc: true
+    toc-expand: true
+    toc-depth: 4
+    toc-location: left
+    number-sections: true
+    self-contained: true
+    code-fold: true
+    output-file: "ESM"
+editor_options: 
+  chunk_output_type: console
+execute: 
+  warning: false
+  message: false
+  echo: true
+---
+
+# Project Setup
+
+```{r}
+#| label:  setup
+
+source('https://inkaverse.com/setup.r')
+```
+
+# Data import
+
+```{r}
+gs <- "https://docs.google.com/spreadsheets/d/1ko2rg2ixnJ36WWGfBkPVHt-6d28LRGSp0vhH1Qrc8bU/edit?gid=59055695#gid=59055695" %>% 
+  as_sheets_id()
+
+fb <- gs %>% 
+  range_read(ss = .,sheet = "fb")
+```
+
+# Análisis de datos
+
+1. Hacer mi diseño experimental
+2. Colectar mis datos
+3. Importar los datos
+4. Identificar el modelo estadístico
+5. Anális de variancia (ANOVA o ANVA)
+6. Prueba de comparación de medias
+7. Graficar
+
+#  VARIABLE 1: altura
+## diseño experimental - variable altura
+$$altura = \mu + ss + ab + ss*ab + bloque + e $$
+
+## anova - variable altura
+
+```{r}
+md <- aov(formula = altura ~ bloque + ss + ab + ss*ab, data = fb)
+
+```
+
+```{r}
+md <- aov(formula = altura ~ bloque + ss + ab + ss*ab, data = fb)
+
+anova(md)
+```
+
+## prueba de comparación de medias - variable altura
+
+utilizando el objeto md hacer la comparación de medias de ss por ab usando el paquete emmeans e incluir la letra de significancia
+
+```{r}
+md <- aov(altura ~ bloque + ss*ab, fb)
+
+anova(md)
+
+library(emmeans)
+
+emm <- emmeans(md, ~ ss * ab) %>% 
+cld(., adjust = "tukey", Letters = letters)
+```
+
+## grafico
+
+utilizando el objeto emm hacer un gráfico de barras usando ggplot2 donde en el eje x esten los ab agrupados por el ss e incluir la significancia
+
+```{r}
+library(ggplot2)
+emm %>%
+  mutate(.group = stringr::str_trim(.group)) %>%
+  ggplot(aes(x = ab, y = emmean, fill = ss)) +
+  geom_col(position = position_dodge(width = 0.9), width = 0.8) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                position = position_dodge(width = 0.9), width = 0.2) +
+  geom_text(aes(label = .group), 
+            position = position_dodge(width = 0.9), vjust = -0.5, size = 3) +
+  labs(x = "AB", y = "Altura", fill = "SS") +
+  theme_minimal()
+
+```
+
+utilizando el objeto emm hacer un gráfico de barras usando ggplot2 donde en el eje x esten los ab agrupados por el ss e incluir la significancia. Agrega la significancia con su error estándar, en el eje Y coloca el título Altura (cm)
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(stringr)
+
+emm %>%
+  mutate(.group = str_trim(.group)) %>%
+  ggplot(aes(x = ab, y = emmean, fill = ss)) +
+  geom_col(position = position_dodge(width = 0.9), width = 0.8) +
+  geom_errorbar(aes(ymin = emmean - SE, ymax = emmean + SE),
+                position = position_dodge(width = 0.9), width = 0.2) +
+  geom_text(aes(label = .group), 
+            position = position_dodge(width = 0.9), vjust = -0.5, size = 3) +
+  labs(x = "AB", y = "Altura (cm):", fill = "SS") +
+  theme_minimal()
+```
+
+
+
+## VARIABLE 2: ancho
+## diseño experimental - variable ancho
+
+$$ancho = \mu + ss + ab + ss*ab + bloque + e $$
+
+## anova - variable ancho
+
+```{r}
+md <- aov(formula = ancho ~ bloque + ss + ab + ss*ab, data = fb)
+
+```
+
+```{r}
+md <- aov(formula = ancho ~ bloque + ss + ab + ss*ab, data = fb)
+
+anova(md)
+```
+
+## prueba de comparación de medias - variable ancho
+
+utilizando el objeto md hacer la comparación de medias de ss por ab usando el paquete emmeans e incluir la letra de significancia
+
+```{r}
+md <- aov(ancho ~ bloque + ss*ab, fb)
+
+library(emmeans)
+
+emm_ancho <- emmeans(md, ~ ss * ab) %>% 
+  cld(adjust = "tukey", Letters = letters)
+
+emm_ancho
+
+
+```
+
+## gráfico - variable ancho
+
+utilizando el objeto emm hacer un gráfico de barras usando ggplot2 donde en el eje x esten los ab agrupados por el ss e incluir la significancia
+
+```{r}
+library(ggplot2)
+library(dplyr)
+library(stringr)
+
+emm_ancho %>%
+  mutate(.group = str_trim(.group)) %>%
+  ggplot(aes(x = ab, y = emmean, fill = ss)) +
+  geom_col(position = position_dodge(width = 0.9), width = 0.8) +
+  geom_errorbar(aes(ymin = lower.CL, ymax = upper.CL),
+                position = position_dodge(width = 0.9), width = 0.2) +
+  geom_text(aes(label = .group),
+            position = position_dodge(width = 0.9), vjust = -0.5, size = 3) +
+  labs(x = "AB", y = "Ancho (cm)", fill = "SS") +
+  theme_minimal()
+
+
+```
+
+
